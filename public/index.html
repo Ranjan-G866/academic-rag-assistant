@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academic Knowledge Base &amp; Citation Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="particlesCanvas" class="particles-canvas" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <path d="M8 7h8"></path>
+            <path d="M8 11h6"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Academic Knowledge Base</h1>
+          <span class="brand-subtitle">Citation-Grounded RAG Assistant</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="statusPill" class="status-pill status-checking" title="Backend & Atlas Vector Search status">
+          <span class="status-dot"></span>
+          <span id="statusLabel">Connecting…</span>
+        </div>
+        <button id="particlesToggle" class="icon-btn is-active" type="button" title="Hide background particles" aria-label="Toggle background particles" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="2"></circle>
+            <circle cx="18" cy="8" r="2"></circle>
+            <circle cx="12" cy="18" r="2"></circle>
+            <line x1="7.8" y1="6.5" x2="16.1" y2="7.7"></line>
+            <line x1="7.1" y1="7.7" x2="10.9" y2="16.2"></line>
+            <line x1="16.9" y1="9.7" x2="13.1" y2="16.3"></line>
+          </svg>
+        </button>
+        <button id="themeToggle" class="icon-btn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Panel Split-Screen Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- LEFT PANEL: Document Library -->
+      <section class="panel panel-library" id="panelLibrary" aria-label="Document Library">
+        <div class="panel-header">
+          <div>
+            <h2>Document Library</h2>
+            <p class="panel-meta"><span id="docCount">0</span> PDFs indexed</p>
+          </div>
+          <button id="refreshDocsBtn" class="icon-btn" type="button" title="Refresh document list" aria-label="Refresh document list">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Drag & Drop Upload Zone -->
+        <div class="upload-zone" id="dropZone" role="button" tabindex="0" aria-label="Upload PDF document">
+          <input type="file" id="fileInput" accept=".pdf,application/pdf" hidden />
+          <div class="upload-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <p class="upload-title">Drop PDF here or <span>browse</span></p>
+          <p class="upload-hint">Selectable text PDFs only · Max 15 MB</p>
+        </div>
+
+        <!-- Scope Filter Bar -->
+        <div class="filter-bar">
+          <label class="filter-all">
+            <input type="checkbox" id="filterAllCheckbox" checked />
+            <span>Search all documents</span>
+          </label>
+          <span id="filterSummary" class="filter-summary">All</span>
+        </div>
+
+        <!-- Document List -->
+        <div class="doc-list" id="docList">
+          <div class="empty-library" id="emptyLibrary">
+            <p>No PDFs uploaded yet.</p>
+            <span>Upload lecture notes, research papers, or textbooks to begin.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Resize Handle 1 -->
+      <div class="resizer" id="resizerLeft" role="separator" aria-orientation="vertical" aria-label="Resize Document Library"></div>
+
+      <!-- CENTER PANEL: Citation Chat Assistant -->
+      <section class="panel panel-chat" id="panelChat" aria-label="Chat Assistant">
+        <div class="panel-header">
+          <div>
+            <h2>Citation Assistant</h2>
+            <p class="panel-meta" id="chatScopeText">Grounded across all uploaded PDFs</p>
+          </div>
+          <button id="clearChatBtn" class="text-btn" type="button" title="Clear conversation">
+            Clear chat
+          </button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <!-- Welcome Card -->
+          <div class="chat-welcome" id="chatWelcome">
+            <div class="welcome-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
+            <h3>Ask your academic library</h3>
+            <p>
+              Every factual claim is strictly grounded in your uploaded PDFs and cited inline as
+              <code>[docTitle, p. X]</code>. Click any citation chip to jump directly to that page.
+            </p>
+            <div class="suggestion-grid">
+              <button class="suggestion-chip" type="button" data-prompt="Summarize the main concepts and key definitions from the uploaded document.">
+                Summarize key concepts &amp; definitions
+              </button>
+              <button class="suggestion-chip" type="button" data-prompt="What methodology or algorithm steps are described in the material?">
+                Explain methodology or algorithm steps
+              </button>
+              <button class="suggestion-chip" type="button" data-prompt="List the advantages, limitations, and conclusions stated by the author.">
+                List advantages &amp; limitations
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form class="chat-composer" id="chatForm" novalidate>
+          <div class="composer-box">
+            <textarea
+              id="questionInput"
+              rows="1"
+              placeholder="Ask a question about your uploaded PDFs…"
+              aria-label="Ask a question"
+              autocomplete="off"
+            ></textarea>
+            <button id="sendBtn" class="send-btn" type="submit" disabled aria-label="Send question" title="Send (Enter)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+          <p class="composer-note">Enter to send · Shift+Enter for new line · Strict source-only mode enabled</p>
+        </form>
+      </section>
+
+      <!-- Resize Handle 2 -->
+      <div class="resizer" id="resizerRight" role="separator" aria-orientation="vertical" aria-label="Resize PDF Viewer"></div>
+
+      <!-- RIGHT PANEL: Embedded PDF.js Viewer -->
+      <section class="panel panel-viewer" id="panelViewer" aria-label="PDF Viewer">
+        <div class="panel-header viewer-header">
+          <div class="viewer-title-wrap">
+            <h2 id="viewerDocTitle">PDF Viewer</h2>
+            <p class="panel-meta" id="viewerStatusMeta">Click a document or citation to inspect</p>
+          </div>
+          <a id="openExternalBtn" class="icon-btn disabled-link" href="#" target="_blank" rel="noopener noreferrer" title="Open PDF in new tab" aria-label="Open PDF in new tab">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>
+        </div>
+
+        <!-- PDF Controls Toolbar -->
+        <div class="viewer-toolbar">
+          <div class="toolbar-group">
+            <button id="prevPageBtn" class="ctrl-btn" type="button" disabled title="Previous page" aria-label="Previous page">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Prev</span>
+            </button>
+            <div class="page-indicator">
+              <input id="pageInput" type="number" min="1" value="1" disabled aria-label="Current page number" />
+              <span>/</span>
+              <span id="pageCountLabel">0</span>
+            </div>
+            <button id="nextPageBtn" class="ctrl-btn" type="button" disabled title="Next page" aria-label="Next page">
+              <span>Next</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-group">
+            <button id="zoomOutBtn" class="ctrl-btn icon-only" type="button" disabled title="Zoom out" aria-label="Zoom out">−</button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button id="zoomInBtn" class="ctrl-btn icon-only" type="button" disabled title="Zoom in" aria-label="Zoom in">+</button>
+            <button id="zoomFitBtn" class="ctrl-btn" type="button" disabled title="Reset zoom to fit width">Fit</button>
+          </div>
+        </div>
+
+        <!-- Jump Banner -->
+        <div id="jumpBanner" class="jump-banner hidden" role="status"></div>
+
+        <!-- Canvas Viewport -->
+        <div class="viewer-stage" id="viewerStage">
+          <div class="viewer-empty" id="viewerEmpty">
+            <div class="viewer-empty-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </div>
+            <h3>No PDF selected</h3>
+            <p>Select a document from the library or click any citation chip in the chat to open that exact page here.</p>
+          </div>
+
+          <div class="viewer-loading hidden" id="viewerLoading">
+            <div class="spinner"></div>
+            <span>Rendering PDF page…</span>
+          </div>
+
+          <div class="canvas-wrapper hidden" id="canvasWrapper">
+            <canvas id="pdfCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Mozilla PDF.js (CDN v3.11.174) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script type="module" src="particles.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

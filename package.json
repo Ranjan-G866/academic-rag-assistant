@@ -1,0 +1,30 @@
+{
+  "name": "academic-rag-assistant",
+  "version": "1.0.0",
+  "description": "Academic Knowledge Base & Citation Assistant powered by MongoDB Atlas Vector Search, Gemini RAG, and Mozilla PDF.js",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "rag",
+    "mongodb-atlas",
+    "vector-search",
+    "gemini",
+    "pdf-js",
+    "academic",
+    "citations"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.10.0",
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^2.0.0"
+  }
+}
