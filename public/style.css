@@ -25,12 +25,12 @@
   --text-secondary: #43516c;
   --text-muted: #6b7891;
 
-  /* Realistic crisp visible borders */
-  --border: rgba(49, 70, 130, 0.28);
-  --border-strong: rgba(49, 70, 130, 0.42);
-  --border-panel: rgba(54, 82, 223, 0.36);
+  /* Realistic crisp red borders */
+  --border: rgba(200, 35, 51, 0.34);
+  --border-strong: rgba(200, 35, 51, 0.56);
+  --border-panel: rgba(185, 28, 28, 0.62);
   --border-inner: inset 0 1px 0 rgba(255, 255, 255, 0.90);
-  --border-card: rgba(49, 70, 130, 0.32);
+  --border-card: rgba(200, 35, 51, 0.45);
 
   /* Rich Indigo -> Violet -> Cyan accent triad */
   --accent: #3652df;
@@ -98,11 +98,11 @@
   --text-secondary: #aebbd3;
   --text-muted: #7d8eab;
 
-  --border: rgba(130, 165, 255, 0.28);
-  --border-strong: rgba(130, 165, 255, 0.42);
-  --border-panel: rgba(110, 142, 255, 0.38);
+  --border: rgba(248, 81, 73, 0.38);
+  --border-strong: rgba(248, 81, 73, 0.62);
+  --border-panel: rgba(239, 68, 68, 0.68);
   --border-inner: inset 0 1px 0 rgba(255, 255, 255, 0.10);
-  --border-card: rgba(130, 165, 255, 0.34);
+  --border-card: rgba(248, 81, 73, 0.50);
 
   --accent: #6e8eff;
   --accent-2: #8c6dff;
@@ -525,7 +525,7 @@ textarea {
 .upload-zone {
   margin: 14px 14px 11px;
   padding: 20px 14px;
-  border: 1.5px dashed var(--accent);
+  border: 1.5px dashed var(--border-panel);
   border-radius: var(--radius-md);
   background: linear-gradient(160deg, var(--bg-panel) 0%, var(--accent-soft) 100%);
   text-align: center;
@@ -953,7 +953,7 @@ textarea {
   background: var(--bg-panel);
   color: var(--text-primary);
   border: 1.5px solid var(--border-card);
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--border-panel);
   border-bottom-left-radius: 5px;
   box-shadow: var(--shadow-sm);
 }
