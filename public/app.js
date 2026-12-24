@@ -205,6 +205,7 @@ function showAuthOverlay(message = '') {
   state.selectedFilterIds.clear();
   state.chatHistory = [];
   el.userChip.classList.add('hidden');
+  el.logoutBtn.classList.add('hidden');
   resetViewer();
   renderDocumentList();
   updateFilterUI();
@@ -223,6 +224,7 @@ function applyAuthenticatedUser(user) {
     ? 'Private anonymous workspace — only your browser can view these PDFs'
     : `Signed in as ${user.email}`;
   el.userChip.classList.remove('hidden');
+  el.logoutBtn.classList.remove('hidden');
   el.authOverlay.classList.add('hidden');
   setAuthError('');
 }
@@ -344,7 +346,7 @@ function initAuthEvents() {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } catch {}
     showAuthOverlay();
-    showToast('Signed out of your private workspace.', 'info', 3000);
+    showToast('Logged out of your private workspace.', 'info', 3000);
   });
 }
 
