@@ -39,6 +39,7 @@ const el = {
   userChip: document.getElementById('userChip'),
   userAvatar: document.getElementById('userAvatar'),
   userNameLabel: document.getElementById('userNameLabel'),
+  signOutBtn: document.getElementById('signOutBtn'),
   logoutBtn: document.getElementById('logoutBtn'),
 
   authOverlay: document.getElementById('authOverlay'),
@@ -205,6 +206,7 @@ function showAuthOverlay(message = '') {
   state.selectedFilterIds.clear();
   state.chatHistory = [];
   el.userChip.classList.add('hidden');
+  el.signOutBtn.classList.add('hidden');
   el.logoutBtn.classList.add('hidden');
   resetViewer();
   renderDocumentList();
@@ -224,6 +226,7 @@ function applyAuthenticatedUser(user) {
     ? 'Private anonymous workspace — only your browser can view these PDFs'
     : `Signed in as ${user.email}`;
   el.userChip.classList.remove('hidden');
+  el.signOutBtn.classList.remove('hidden');
   el.logoutBtn.classList.remove('hidden');
   el.authOverlay.classList.add('hidden');
   setAuthError('');
@@ -341,12 +344,38 @@ function initAuthEvents() {
     }
   });
 
-  el.logoutBtn.addEventListener('click', async () => {
+  el.signOutBtn.addEventListener('click', async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } catch {}
     showAuthOverlay();
-    showToast('Logged out of your private workspace.', 'info', 3000);
+    showToast('Signed out. Log back in anytime with your email and password.', 'info', 3500);
+  });
+
+  el.logoutBtn.addEventListener('click', async () => {
+    const confirmed = window.confirm(
+      'Log out will PERMANENTLY DELETE your account and all uploaded PDFs.\n\nIf you want to keep your account and sign back in later, click "Cancel" and use "Sign out" instead.\n\nDo you want to permanently delete your account?'
+    );
+    if (!confirmed) return;
+
+    el.logoutBtn.disabled = true;
+    try {
+      const res = await fetch('/api/auth/account', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not delete account.');
+      }
+
+      showAuthOverlay();
+      showToast('Account and all uploaded PDFs permanently deleted. Register again to use the app.', 'info', 5000);
+    } catch (err) {
+      showToast(err.message || 'Failed to delete account.', 'error', 4500);
+    } finally {
+      el.logoutBtn.disabled = false;
+    }
   });
 }
 

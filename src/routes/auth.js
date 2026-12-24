@@ -1,11 +1,31 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import express from 'express';
+import mongoose from 'mongoose';
+import { Chunk } from '../models/Chunk.js';
+import { Document } from '../models/Document.js';
 import { User } from '../models/User.js';
 import { clearAuthCookie, issueAuthCookie, requireAuth } from '../middleware/auth.js';
+import { UPLOADS_DIR } from './upload.js';
 
 const router = express.Router();
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function safeUnlinkUploadedFile(filename) {
+  if (!filename) return;
+  const safeName = path.basename(filename);
+  const resolved = path.resolve(UPLOADS_DIR, safeName);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) return;
+  try {
+    await fs.unlink(resolved);
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.warn(`[Auth] Could not delete file ${safeName}:`, err.message);
+    }
+  }
+}
 
 function serializeUser(user) {
   return {
@@ -38,7 +58,9 @@ router.post('/register', async (req, res) => {
 
     const existing = await User.findOne({ email }).lean();
     if (existing) {
-      return res.status(409).json({ error: 'An account with this email already exists.' });
+      return res.status(409).json({
+        error: 'An account with this email already exists. Please use Sign In instead.',
+      });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -54,7 +76,9 @@ router.post('/register', async (req, res) => {
   } catch (err) {
     console.error('[Auth] Register error:', err);
     if (err.code === 11000) {
-      return res.status(409).json({ error: 'An account with this email already exists.' });
+      return res.status(409).json({
+        error: 'An account with this email already exists. Please use Sign In instead.',
+      });
     }
     return res.status(500).json({ error: 'Failed to create account.' });
   }
@@ -117,10 +141,40 @@ router.post('/guest', async (req, res) => {
 
 /**
  * POST /api/auth/logout
+ * Sign out only — clears session cookie while keeping the account and PDFs intact.
  */
 router.post('/logout', (req, res) => {
   clearAuthCookie(req, res);
   return res.json({ message: 'Signed out successfully.' });
+});
+
+/**
+ * DELETE /api/auth/account
+ * Log out & permanently delete the user's account, all Documents, Chunks, and PDF files.
+ * To use the app again, the user must register a new account.
+ */
+router.delete('/account', requireAuth, async (req, res) => {
+  try {
+    const userObjectId = new mongoose.Types.ObjectId(req.user.id);
+    const docs = await Document.find({ userId: userObjectId }, { filename: 1 }).lean();
+
+    await Promise.all([
+      Chunk.deleteMany({ userId: userObjectId }),
+      Document.deleteMany({ userId: userObjectId }),
+      ...docs.map((doc) => safeUnlinkUploadedFile(doc.filename)),
+    ]);
+
+    await User.deleteOne({ _id: userObjectId });
+    clearAuthCookie(req, res);
+
+    return res.json({
+      message: 'Account and all uploaded documents permanently deleted.',
+      deletedDocuments: docs.length,
+    });
+  } catch (err) {
+    console.error('[Auth] Delete account error:', err);
+    return res.status(500).json({ error: 'Failed to permanently delete account.' });
+  }
 });
 
 /**
