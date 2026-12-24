@@ -12,19 +12,19 @@ const MOUSE_LINK_DIST = 190;
 
 const THEMES = {
   light: {
-    node: 'rgba(29, 53, 148, 0.82)',
-    nodeAlt: 'rgba(49, 87, 213, 0.72)',
-    line: [29, 53, 148],
-    lineAlpha: 0.44,
+    node: 'rgba(42, 62, 180, 0.80)',
+    nodeAlt: 'rgba(104, 62, 224, 0.72)',
+    line: [54, 82, 223],
+    lineAlpha: 0.42,
     mouseAlpha: 0.68,
     glow: false,
   },
   dark: {
-    node: 'rgba(145, 180, 255, 0.92)',
-    nodeAlt: 'rgba(94, 214, 255, 0.84)',
-    line: [130, 170, 255],
+    node: 'rgba(140, 172, 255, 0.92)',
+    nodeAlt: 'rgba(154, 114, 255, 0.86)',
+    line: [120, 156, 255],
     lineAlpha: 0.48,
-    mouseAlpha: 0.74,
+    mouseAlpha: 0.76,
     glow: true,
   },
 };
