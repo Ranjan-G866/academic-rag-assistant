@@ -25,11 +25,12 @@
   --text-secondary: #43516c;
   --text-muted: #6b7891;
 
-  /* Realistic multi-layer borders */
-  --border: rgba(53, 73, 120, 0.14);
-  --border-strong: rgba(53, 73, 120, 0.24);
-  --border-inner: inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --border-card: rgba(53, 73, 120, 0.16);
+  /* Realistic crisp visible borders */
+  --border: rgba(49, 70, 130, 0.28);
+  --border-strong: rgba(49, 70, 130, 0.42);
+  --border-panel: rgba(54, 82, 223, 0.36);
+  --border-inner: inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --border-card: rgba(49, 70, 130, 0.32);
 
   /* Rich Indigo -> Violet -> Cyan accent triad */
   --accent: #3652df;
@@ -97,10 +98,11 @@
   --text-secondary: #aebbd3;
   --text-muted: #7d8eab;
 
-  --border: rgba(148, 178, 255, 0.14);
-  --border-strong: rgba(148, 178, 255, 0.26);
-  --border-inner: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --border-card: rgba(148, 178, 255, 0.18);
+  --border: rgba(130, 165, 255, 0.28);
+  --border-strong: rgba(130, 165, 255, 0.42);
+  --border-panel: rgba(110, 142, 255, 0.38);
+  --border-inner: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --border-card: rgba(130, 165, 255, 0.34);
 
   --accent: #6e8eff;
   --accent-2: #8c6dff;
@@ -240,7 +242,7 @@ textarea {
   background: var(--bg-header-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-strong);
+  border-bottom: 1.5px solid var(--border-panel);
   box-shadow:
     0 2px 10px rgba(15, 23, 42, 0.06),
     var(--border-inner);
@@ -417,7 +419,7 @@ textarea {
   min-width: 0;
   min-height: 0;
   background: var(--bg-panel-glass);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-panel);
   border-radius: var(--radius-lg);
   box-shadow:
     0 6px 24px -8px rgba(15, 23, 42, 0.12),
@@ -477,7 +479,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
   background: var(--bg-header-glass);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -523,7 +525,7 @@ textarea {
 .upload-zone {
   margin: 14px 14px 11px;
   padding: 20px 14px;
-  border: 1.5px dashed var(--accent-border);
+  border: 1.5px dashed var(--accent);
   border-radius: var(--radius-md);
   background: linear-gradient(160deg, var(--bg-panel) 0%, var(--accent-soft) 100%);
   text-align: center;
@@ -583,8 +585,8 @@ textarea {
   align-items: center;
   justify-content: space-between;
   padding: 9px 14px;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-top: 1.5px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
   background: var(--bg-header-glass);
   font-size: 11.5px;
 }
@@ -634,7 +636,7 @@ textarea {
   color: var(--text-muted);
   font-size: 12.5px;
   border-radius: var(--radius-md);
-  border: 1px dashed var(--border-strong);
+  border: 1.5px solid var(--border-card);
   background: var(--bg-panel);
   box-shadow: var(--shadow-sm);
 }
@@ -657,7 +659,7 @@ textarea {
   gap: 9px;
   padding: 11px 11px 11px 13px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-card);
+  border: 1.5px solid var(--border-card);
   background: var(--bg-panel);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -831,7 +833,7 @@ textarea {
   padding: 28px 24px;
   border-radius: 18px;
   background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-panel);
   box-shadow: var(--shadow-md);
 }
 
@@ -883,7 +885,7 @@ textarea {
   text-align: left;
   padding: 11px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-card);
   background: var(--bg-subtle);
   color: var(--text-primary);
   font-size: 12.5px;
@@ -950,8 +952,8 @@ textarea {
 .msg-assistant .msg-bubble {
   background: var(--bg-panel);
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--accent);
+  border: 1.5px solid var(--border-card);
+  border-left: 4px solid var(--accent);
   border-bottom-left-radius: 5px;
   box-shadow: var(--shadow-sm);
 }
@@ -997,7 +999,7 @@ textarea {
   padding: 0 7px;
   margin: 0 2px;
   border-radius: 6px;
-  border: 1px solid var(--accent-border);
+  border: 1.5px solid var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent);
   font-family: var(--font-mono);
@@ -1026,6 +1028,11 @@ textarea {
 /* Citation Chips List Below Assistant Answer */
 .sources-wrap {
   margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-card);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1052,8 +1059,8 @@ textarea {
   gap: 4px;
   padding: 5px 10px;
   border-radius: 9px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-panel);
+  border: 1.5px solid var(--border-card);
+  background: var(--bg-subtle);
   color: var(--text-primary);
   font-size: 11.5px;
   font-weight: 500;
@@ -1124,7 +1131,7 @@ textarea {
   background: var(--bg-header-glass);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-top: 1px solid var(--border);
+  border-top: 1.5px solid var(--border);
 }
 
 .composer-box {
@@ -1220,13 +1227,17 @@ textarea {
   background: var(--bg-header-glass);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
 }
 
 .toolbar-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-subtle);
 }
 
 .ctrl-btn {
@@ -1339,7 +1350,7 @@ textarea {
   padding: 26px 22px;
   border-radius: 16px;
   background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-panel);
   box-shadow: var(--shadow-md);
   color: var(--text-muted);
 }
@@ -1399,7 +1410,7 @@ textarea {
   margin: 0 auto;
   background: #ffffff;
   border-radius: 5px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
+  border: 2px solid var(--border-strong);
   box-shadow: var(--shadow-pdf);
   line-height: 0;
   transition: box-shadow 0.25s ease;
@@ -1497,7 +1508,7 @@ textarea {
   padding: 28px 28px 24px;
   border-radius: 18px;
   background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-panel);
   box-shadow: var(--shadow-md);
   overflow: hidden;
   animation: slideIn 0.22s ease-out;
