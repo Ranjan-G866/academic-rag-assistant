@@ -174,7 +174,22 @@ export async function askKnowledgeBase({
     },
   ];
 
-  const retrievedChunks = await Chunk.aggregate(pipeline);
+  let retrievedChunks = await Chunk.aggregate(pipeline);
+
+  // Atlas Vector Search indexes newly uploaded chunks asynchronously (~3-6s).
+  // If a document belonging to this user was just uploaded, retry once after a short wait.
+  if (!retrievedChunks.length) {
+    const recentCutoff = new Date(Date.now() - 30_000);
+    const hasRecentDoc = await Document.exists({
+      userId: userObjectId,
+      uploadedAt: { $gte: recentCutoff },
+      status: 'ready',
+    });
+    if (hasRecentDoc) {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      retrievedChunks = await Chunk.aggregate(pipeline);
+    }
+  }
 
   if (!retrievedChunks.length) {
     // Distinguish a missing/building Atlas vector_index from genuinely empty results
