@@ -33,6 +33,11 @@
       </div>
 
       <div class="topbar-actions">
+        <div id="userChip" class="user-chip hidden" title="Active private workspace">
+          <span class="user-avatar" id="userAvatar">U</span>
+          <span id="userNameLabel" class="user-name">User</span>
+          <button id="logoutBtn" class="logout-btn" type="button" title="Sign out">Sign out</button>
+        </div>
         <div id="statusPill" class="status-pill status-checking" title="Backend & Atlas Vector Search status">
           <span class="status-dot"></span>
           <span id="statusLabel">Connecting…</span>
@@ -258,6 +263,64 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Private Workspace Auth Overlay -->
+  <div id="authOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-mark auth-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <h2 id="authTitle">Private Academic Workspace</h2>
+        <p class="auth-subtitle">Your uploaded PDFs and citations stay strictly private to your account.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tabLogin" class="auth-tab is-active" type="button" role="tab" aria-selected="true">Sign In</button>
+        <button id="tabRegister" class="auth-tab" type="button" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <div id="authError" class="auth-error hidden" role="alert"></div>
+
+      <form id="loginForm" class="auth-form" novalidate>
+        <label class="auth-field">
+          <span>Email</span>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </label>
+        <label class="auth-field">
+          <span>Password</span>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+        </label>
+        <button id="loginSubmitBtn" class="auth-submit" type="submit">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden" novalidate>
+        <label class="auth-field">
+          <span>Full Name</span>
+          <input id="registerName" type="text" autocomplete="name" placeholder="Your name" required />
+        </label>
+        <label class="auth-field">
+          <span>Email</span>
+          <input id="registerEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </label>
+        <label class="auth-field">
+          <span>Password</span>
+          <input id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required />
+        </label>
+        <button id="registerSubmitBtn" class="auth-submit" type="submit">Create Private Account</button>
+      </form>
+
+      <div class="auth-divider"><span>or</span></div>
+
+      <button id="guestBtn" class="auth-guest-btn" type="button">
+        Continue as Private Guest
+      </button>
+      <p class="auth-guest-note">Creates an isolated workspace for this browser — other visitors cannot see your PDFs.</p>
+    </div>
   </div>
 
   <!-- Toast Container -->

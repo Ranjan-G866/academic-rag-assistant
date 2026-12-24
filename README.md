@@ -93,6 +93,10 @@ After creating a MongoDB Atlas cluster and database, create a **Search Index** (
     {
       "type": "filter",
       "path": "documentId"
+    },
+    {
+      "type": "filter",
+      "path": "userId"
     }
   ]
 }
@@ -126,6 +130,7 @@ cp .env.example .env
 PORT=3000
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/academic_rag?retryWrites=true&w=majority
 GEMINI_API_KEY=your_gemini_api_key_here
+JWT_SECRET=a_long_random_secret_string_at_least_32_chars
 GEMINI_MODEL=gemini-3.5-flash-lite
 EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIMENSIONS=768

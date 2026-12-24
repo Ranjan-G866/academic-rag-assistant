@@ -35,7 +35,8 @@ This document summarizes the architecture, conventions, chunking rules, and grou
 - **Normalization:** L2-normalize truncated vectors before storage/querying to preserve accurate cosine similarity.
 - **Vector Search Index Name:** `vector_index` on collection `chunks`.
 - **Search Parameters:** `limit: 5`, `numCandidates: 100` (adjustable), similarity metric `cosine`, returning `vectorSearchScore`.
-- **Document Filtering:** Optional filter on `documentId` (cast to `mongoose.Types.ObjectId` when querying).
+- **Document & User Filtering:** ALWAYS filter by `userId` (cast to `mongoose.Types.ObjectId`) inside `$vectorSearch.filter` so users can never retrieve another user's chunks. Optionally combine with `documentId` using `$and`.
+- **Protected File Serving:** Never expose `uploads/` publicly. Stream PDFs exclusively via `GET /api/files/:id` after verifying `document.userId === req.user.id`.
 
 ## 4. Citation & Grounding Guardrails
 - **Generation Model:** `gemini-3.5-flash-lite` via `@google/genai` (configurable via `GEMINI_MODEL`) with low temperature (`0.1`) for factual precision.

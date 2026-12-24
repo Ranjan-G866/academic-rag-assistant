@@ -112,12 +112,19 @@ async function rewriteFollowUpQuery(question, history) {
  * a strictly grounded, page-cited answer with Gemini.
  */
 export async function askKnowledgeBase({
+  userId,
   question,
   documentId,
   documentIds,
   history = [],
   limit = DEFAULT_TOP_K,
 }) {
+  if (!userId || !mongoose.Types.ObjectId.isValid(String(userId))) {
+    const err = new Error('Authentication required.');
+    err.statusCode = 401;
+    throw err;
+  }
+
   const cleanedQuestion = question?.trim();
   if (!cleanedQuestion) {
     const err = new Error('Question cannot be empty.');
@@ -125,6 +132,7 @@ export async function askKnowledgeBase({
     throw err;
   }
 
+  const userObjectId = new mongoose.Types.ObjectId(String(userId));
   const filterObjectIds = parseDocumentFilterIds({ documentId, documentIds });
   const recentHistory = sanitizeHistory(history);
 
@@ -132,7 +140,14 @@ export async function askKnowledgeBase({
   const searchQuery = await rewriteFollowUpQuery(cleanedQuestion, recentHistory);
   const queryVector = await embedQuery(searchQuery);
 
-  // 2. Build MongoDB Atlas $vectorSearch pipeline
+  // 2. Build MongoDB Atlas $vectorSearch pipeline strictly scoped to the authenticated user
+  const vectorFilter =
+    filterObjectIds.length === 1
+      ? { $and: [{ userId: userObjectId }, { documentId: filterObjectIds[0] }] }
+      : filterObjectIds.length > 1
+        ? { $and: [{ userId: userObjectId }, { documentId: { $in: filterObjectIds } }] }
+        : { userId: userObjectId };
+
   const vectorSearchStage = {
     $vectorSearch: {
       index: VECTOR_INDEX_NAME,
@@ -140,24 +155,16 @@ export async function askKnowledgeBase({
       queryVector,
       numCandidates: DEFAULT_NUM_CANDIDATES,
       limit,
+      filter: vectorFilter,
     },
   };
-
-  if (filterObjectIds.length === 1) {
-    vectorSearchStage.$vectorSearch.filter = {
-      documentId: filterObjectIds[0],
-    };
-  } else if (filterObjectIds.length > 1) {
-    vectorSearchStage.$vectorSearch.filter = {
-      documentId: { $in: filterObjectIds },
-    };
-  }
 
   const pipeline = [
     vectorSearchStage,
     {
       $project: {
         _id: 1,
+        userId: 1,
         documentId: 1,
         docTitle: 1,
         pageNumber: 1,
@@ -171,9 +178,10 @@ export async function askKnowledgeBase({
 
   if (!retrievedChunks.length) {
     // Distinguish a missing/building Atlas vector_index from genuinely empty results
-    const existingChunkCount = await Chunk.countDocuments(
-      filterObjectIds.length ? { documentId: { $in: filterObjectIds } } : {}
-    );
+    const countQuery = filterObjectIds.length
+      ? { userId: userObjectId, documentId: { $in: filterObjectIds } }
+      : { userId: userObjectId };
+    const existingChunkCount = await Chunk.countDocuments(countQuery);
     if (existingChunkCount > 0) {
       try {
         const indexes = await Chunk.collection.listSearchIndexes(VECTOR_INDEX_NAME).toArray();
@@ -203,28 +211,36 @@ export async function askKnowledgeBase({
     };
   }
 
-  // 3. Map documentId -> stored filename so the frontend PDF.js viewer can load PDFs reliably
+  // 3. Map documentId -> protected file URL (strictly owned by this user)
   const uniqueDocIds = [...new Set(retrievedChunks.map((c) => String(c.documentId)))];
   const docs = await Document.find(
-    { _id: { $in: uniqueDocIds } },
+    { _id: { $in: uniqueDocIds }, userId: userObjectId },
     { _id: 1, filename: 1, title: 1 }
   ).lean();
 
   const docMap = new Map(docs.map((d) => [String(d._id), d]));
 
-  const sources = retrievedChunks.map((chunk) => {
-    const docRecord = docMap.get(String(chunk.documentId));
-    const filename = docRecord?.filename || null;
+  const sources = retrievedChunks
+    .filter((chunk) => docMap.has(String(chunk.documentId)))
+    .map((chunk) => {
+      const docRecord = docMap.get(String(chunk.documentId));
+      return {
+        documentId: String(chunk.documentId),
+        docTitle: chunk.docTitle || docRecord?.title || 'Untitled.pdf',
+        filename: docRecord?.filename || null,
+        url: `/api/files/${encodeURIComponent(String(chunk.documentId))}`,
+        pageNumber: chunk.pageNumber,
+        score: Number((chunk.score ?? 0).toFixed(4)),
+        snippet: buildSnippet(chunk.text),
+      };
+    });
+
+  if (!sources.length) {
     return {
-      documentId: String(chunk.documentId),
-      docTitle: chunk.docTitle || docRecord?.title || 'Untitled.pdf',
-      filename,
-      url: filename ? `/uploads/${encodeURIComponent(filename)}` : null,
-      pageNumber: chunk.pageNumber,
-      score: Number((chunk.score ?? 0).toFixed(4)),
-      snippet: buildSnippet(chunk.text),
+      answer: NOT_FOUND_MESSAGE,
+      sources: [],
     };
-  });
+  }
 
   // 4. Assemble strictly labeled context for Gemini
   const contextBlock = retrievedChunks

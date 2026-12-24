@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import multer from 'multer';
 import { Chunk } from '../models/Chunk.js';
 import { Document } from '../models/Document.js';
+import { requireAuth } from '../middleware/auth.js';
 import { embedDocuments } from '../services/embeddings.js';
 import {
   extractAndChunkPdf,
@@ -107,7 +108,7 @@ const router = express.Router();
  * Uploads a PDF, extracts text page by page, chunks with overlap,
  * generates Gemini embeddings, and bulk-inserts chunks into MongoDB Atlas.
  */
-router.post('/upload', handleSinglePdfUpload, async (req, res) => {
+router.post('/upload', requireAuth, handleSinglePdfUpload, async (req, res) => {
   const file = req.file;
   if (!file) {
     return res.status(400).json({ error: 'Please select a PDF file to upload (field name: "pdf").' });
@@ -128,10 +129,12 @@ router.post('/upload', handleSinglePdfUpload, async (req, res) => {
     return res.status(500).json({ error: 'Failed to read PDF file.' });
   }
 
-  // Create Document record with status "processing" during embedding & indexing
+  // Create Document record scoped to the authenticated user with status "processing"
   let document;
+  const userObjectId = new mongoose.Types.ObjectId(req.user.id);
   try {
     document = await Document.create({
+      userId: userObjectId,
       title: originalTitle,
       filename: file.filename,
       filePath: relativeFilePath,
@@ -143,6 +146,7 @@ router.post('/upload', handleSinglePdfUpload, async (req, res) => {
     const embeddings = await embedDocuments(chunkTexts, { title: originalTitle });
 
     const chunkDocs = parsed.chunks.map((chunk, idx) => ({
+      userId: userObjectId,
       documentId: document._id,
       docTitle: chunk.docTitle,
       pageNumber: chunk.pageNumber,
@@ -163,7 +167,7 @@ router.post('/upload', handleSinglePdfUpload, async (req, res) => {
         title: document.title,
         filename: document.filename,
         filePath: document.filePath,
-        url: `/uploads/${encodeURIComponent(document.filename)}`,
+        url: `/api/files/${encodeURIComponent(String(document._id))}`,
         totalPages: document.totalPages,
         status: document.status,
         chunkCount: chunkDocs.length,
@@ -190,13 +194,15 @@ router.post('/upload', handleSinglePdfUpload, async (req, res) => {
 
 /**
  * GET /api/documents
- * Lists all uploaded documents along with chunk counts.
+ * Lists ONLY the authenticated user's uploaded documents along with chunk counts.
  */
-router.get('/documents', async (_req, res) => {
+router.get('/documents', requireAuth, async (req, res) => {
   try {
+    const userObjectId = new mongoose.Types.ObjectId(req.user.id);
     const [documents, chunkCounts] = await Promise.all([
-      Document.find().sort({ uploadedAt: -1 }).lean(),
+      Document.find({ userId: userObjectId }).sort({ uploadedAt: -1 }).lean(),
       Chunk.aggregate([
+        { $match: { userId: userObjectId } },
         { $group: { _id: '$documentId', count: { $sum: 1 } } },
       ]),
     ]);
@@ -208,7 +214,7 @@ router.get('/documents', async (_req, res) => {
       title: doc.title,
       filename: doc.filename,
       filePath: doc.filePath,
-      url: `/uploads/${encodeURIComponent(doc.filename)}`,
+      url: `/api/files/${encodeURIComponent(String(doc._id))}`,
       totalPages: doc.totalPages,
       status: doc.status,
       errorMessage: doc.errorMessage || null,
@@ -225,9 +231,10 @@ router.get('/documents', async (_req, res) => {
 
 /**
  * DELETE /api/documents/:id
- * Deletes a document record, all associated chunks, and the stored PDF file.
+ * Deletes a document record, all associated chunks, and the stored PDF file
+ * ONLY if it belongs to the authenticated user.
  */
-router.delete('/documents/:id', async (req, res) => {
+router.delete('/documents/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -235,13 +242,14 @@ router.delete('/documents/:id', async (req, res) => {
   }
 
   try {
-    const document = await Document.findById(id);
+    const userObjectId = new mongoose.Types.ObjectId(req.user.id);
+    const document = await Document.findOne({ _id: id, userId: userObjectId });
     if (!document) {
       return res.status(404).json({ error: 'Document not found.' });
     }
 
-    await Chunk.deleteMany({ documentId: document._id });
-    await Document.findByIdAndDelete(document._id);
+    await Chunk.deleteMany({ documentId: document._id, userId: userObjectId });
+    await Document.deleteOne({ _id: document._id, userId: userObjectId });
     await safeUnlinkInsideUploads(document.filename);
 
     return res.json({ message: 'Document deleted successfully.' });

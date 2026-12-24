@@ -1,14 +1,15 @@
 import express from 'express';
+import { requireAuth } from '../middleware/auth.js';
 import { askKnowledgeBase } from '../services/ragService.js';
 
 const router = express.Router();
 
 /**
  * POST /api/chat
- * Body: { question: string, documentId?: string, documentIds?: string[] }
- * Returns strictly grounded answer + citation sources with pageNumber and score.
+ * Body: { question: string, documentId?: string, documentIds?: string[], history?: array }
+ * Returns strictly grounded answer + citation sources scoped to the authenticated user.
  */
-router.post('/chat', async (req, res) => {
+router.post('/chat', requireAuth, async (req, res) => {
   const { question, documentId, documentIds, history } = req.body || {};
 
   if (typeof question !== 'string' || !question.trim()) {
@@ -17,6 +18,7 @@ router.post('/chat', async (req, res) => {
 
   try {
     const result = await askKnowledgeBase({
+      userId: req.user.id,
       question,
       documentId,
       documentIds,
@@ -27,7 +29,7 @@ router.post('/chat', async (req, res) => {
   } catch (err) {
     console.error('[Chat] RAG error:', err);
 
-    if (err.statusCode === 400 || err.statusCode === 503) {
+    if (err.statusCode === 400 || err.statusCode === 401 || err.statusCode === 503) {
       return res.status(err.statusCode).json({ error: err.message });
     }
 

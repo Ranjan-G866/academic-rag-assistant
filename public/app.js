@@ -16,6 +16,7 @@ if (window.pdfjsLib) {
 // Application State
 // ---------------------------------------------------------------------------
 const state = {
+  user: null, // { id, name, email, isGuest }
   documents: [],
   pendingUploads: [], // { tempId, title }
   selectedFilterIds: new Set(), // Empty = search all documents
@@ -35,6 +36,26 @@ const state = {
 // DOM References
 // ---------------------------------------------------------------------------
 const el = {
+  userChip: document.getElementById('userChip'),
+  userAvatar: document.getElementById('userAvatar'),
+  userNameLabel: document.getElementById('userNameLabel'),
+  logoutBtn: document.getElementById('logoutBtn'),
+
+  authOverlay: document.getElementById('authOverlay'),
+  tabLogin: document.getElementById('tabLogin'),
+  tabRegister: document.getElementById('tabRegister'),
+  authError: document.getElementById('authError'),
+  loginForm: document.getElementById('loginForm'),
+  loginEmail: document.getElementById('loginEmail'),
+  loginPassword: document.getElementById('loginPassword'),
+  loginSubmitBtn: document.getElementById('loginSubmitBtn'),
+  registerForm: document.getElementById('registerForm'),
+  registerName: document.getElementById('registerName'),
+  registerEmail: document.getElementById('registerEmail'),
+  registerPassword: document.getElementById('registerPassword'),
+  registerSubmitBtn: document.getElementById('registerSubmitBtn'),
+  guestBtn: document.getElementById('guestBtn'),
+
   themeToggle: document.getElementById('themeToggle'),
   statusPill: document.getElementById('statusPill'),
   statusLabel: document.getElementById('statusLabel'),
@@ -155,11 +176,189 @@ async function checkHealth() {
 }
 
 // ---------------------------------------------------------------------------
+// Authentication & Private Workspace Isolation
+// ---------------------------------------------------------------------------
+function setAuthError(message) {
+  if (!message) {
+    el.authError.textContent = '';
+    el.authError.classList.add('hidden');
+    return;
+  }
+  el.authError.textContent = message;
+  el.authError.classList.remove('hidden');
+}
+
+function switchAuthTab(mode) {
+  setAuthError('');
+  const isLogin = mode === 'login';
+  el.tabLogin.classList.toggle('is-active', isLogin);
+  el.tabLogin.setAttribute('aria-selected', String(isLogin));
+  el.tabRegister.classList.toggle('is-active', !isLogin);
+  el.tabRegister.setAttribute('aria-selected', String(!isLogin));
+  el.loginForm.classList.toggle('hidden', !isLogin);
+  el.registerForm.classList.toggle('hidden', isLogin);
+}
+
+function showAuthOverlay(message = '') {
+  state.user = null;
+  state.documents = [];
+  state.selectedFilterIds.clear();
+  state.chatHistory = [];
+  el.userChip.classList.add('hidden');
+  resetViewer();
+  renderDocumentList();
+  updateFilterUI();
+  el.chatMessages.querySelectorAll('.msg').forEach((m) => m.remove());
+  el.chatWelcome.classList.remove('hidden');
+  setAuthError(message);
+  el.authOverlay.classList.remove('hidden');
+}
+
+function applyAuthenticatedUser(user) {
+  state.user = user;
+  const label = user.isGuest ? 'Guest (Private)' : user.name || 'User';
+  el.userNameLabel.textContent = label;
+  el.userAvatar.textContent = (user.name || 'U').trim().charAt(0).toUpperCase();
+  el.userChip.title = user.isGuest
+    ? 'Private anonymous workspace — only your browser can view these PDFs'
+    : `Signed in as ${user.email}`;
+  el.userChip.classList.remove('hidden');
+  el.authOverlay.classList.add('hidden');
+  setAuthError('');
+}
+
+async function checkSession() {
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    if (!res.ok) {
+      showAuthOverlay();
+      return false;
+    }
+    const data = await res.json();
+    applyAuthenticatedUser(data.user);
+    await loadDocuments();
+    return true;
+  } catch {
+    showAuthOverlay();
+    return false;
+  }
+}
+
+function initAuthEvents() {
+  el.tabLogin.addEventListener('click', () => switchAuthTab('login'));
+  el.tabRegister.addEventListener('click', () => switchAuthTab('register'));
+
+  el.loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const email = el.loginEmail.value.trim();
+    const password = el.loginPassword.value;
+    if (!email || !password) {
+      setAuthError('Please enter your email and password.');
+      return;
+    }
+
+    el.loginSubmitBtn.disabled = true;
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Sign in failed.');
+
+      el.loginPassword.value = '';
+      applyAuthenticatedUser(data.user);
+      await loadDocuments();
+      showToast(`Welcome back, ${data.user.name}!`, 'success', 3000);
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      el.loginSubmitBtn.disabled = false;
+    }
+  });
+
+  el.registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const name = el.registerName.value.trim();
+    const email = el.registerEmail.value.trim();
+    const password = el.registerPassword.value;
+
+    if (name.length < 2) {
+      setAuthError('Please enter your name (at least 2 characters).');
+      return;
+    }
+    if (!email || password.length < 6) {
+      setAuthError('Enter a valid email and a password of at least 6 characters.');
+      return;
+    }
+
+    el.registerSubmitBtn.disabled = true;
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not create account.');
+
+      el.registerPassword.value = '';
+      applyAuthenticatedUser(data.user);
+      await loadDocuments();
+      showToast('Private account created! Your PDFs are only visible to you.', 'success', 4000);
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      el.registerSubmitBtn.disabled = false;
+    }
+  });
+
+  el.guestBtn.addEventListener('click', async () => {
+    setAuthError('');
+    el.guestBtn.disabled = true;
+    try {
+      const res = await fetch('/api/auth/guest', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not start guest workspace.');
+
+      applyAuthenticatedUser(data.user);
+      await loadDocuments();
+      showToast('Private guest workspace started — your PDFs stay isolated.', 'info', 4000);
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      el.guestBtn.disabled = false;
+    }
+  });
+
+  el.logoutBtn.addEventListener('click', async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {}
+    showAuthOverlay();
+    showToast('Signed out of your private workspace.', 'info', 3000);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Document Library & Filtering
 // ---------------------------------------------------------------------------
 async function loadDocuments() {
+  if (!state.user) return;
   try {
-    const res = await fetch('/api/documents');
+    const res = await fetch('/api/documents', { credentials: 'same-origin' });
+    if (res.status === 401) {
+      showAuthOverlay('Session expired. Please sign in again.');
+      return;
+    }
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || 'Failed to load documents.');
@@ -336,7 +535,12 @@ async function deleteDocument(doc) {
   try {
     const res = await fetch(`/api/documents/${encodeURIComponent(doc._id)}`, {
       method: 'DELETE',
+      credentials: 'same-origin',
     });
+    if (res.status === 401) {
+      showAuthOverlay('Session expired. Please sign in again.');
+      return;
+    }
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || 'Failed to delete document.');
@@ -382,8 +586,13 @@ async function uploadPdfFile(file) {
   try {
     const res = await fetch('/api/upload', {
       method: 'POST',
+      credentials: 'same-origin',
       body: formData,
     });
+    if (res.status === 401) {
+      showAuthOverlay('Session expired. Please sign in again.');
+      return;
+    }
     const data = await res.json();
 
     if (!res.ok) {
@@ -773,8 +982,15 @@ async function handleChatSubmit(e) {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
       body: JSON.stringify(payload),
     });
+
+    if (res.status === 401) {
+      thinkingEl.remove();
+      showAuthOverlay('Session expired. Please sign in again.');
+      return;
+    }
 
     const data = await res.json();
     thinkingEl.remove();
@@ -996,7 +1212,10 @@ async function openPdfAtPage({ documentId, docTitle, url, pageNumber = 1, fromCi
   renderDocumentList();
 
   try {
-    const loadingTask = window.pdfjsLib.getDocument(url);
+    const loadingTask = window.pdfjsLib.getDocument({
+      url,
+      withCredentials: true,
+    });
     const pdfDoc = await loadingTask.promise;
 
     state.pdfDoc = pdfDoc;
@@ -1110,13 +1329,14 @@ function initResizers() {
 // ---------------------------------------------------------------------------
 function init() {
   initTheme();
+  initAuthEvents();
   initUploadEvents();
   initChatEvents();
   initViewerEvents();
   initResizers();
   updateViewerControls();
   checkHealth();
-  loadDocuments();
+  checkSession();
 }
 
 init();
